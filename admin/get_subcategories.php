@@ -1,24 +1,37 @@
 <?php
 require_once "../config.php";
-
 $cat_id = intval($_GET['cat_id'] ?? 0);
 
 $subcats = [];
-
 if ($cat_id > 0) {
-    $stmt = $conn->prepare("SELECT DISTINCT subcategory 
-                             FROM posts 
-                             WHERE category_id = ? AND subcategory <> '' 
-                             ORDER BY subcategory ASC");
-    $stmt->bind_param("i", $cat_id);
-    $stmt->execute();
-    $res = $stmt->get_result();
+    // Distinct subcategories from posts
+    $sql = "SELECT subcategory, DATE(created_at) as created_date
+            FROM posts
+            WHERE category_id=$cat_id AND subcategory<>'' 
+            GROUP BY subcategory
+            ORDER BY subcategory ASC";
+    $res = $conn->query($sql);
 
     while ($row = $res->fetch_assoc()) {
-        $subcats[] = $row['subcategory'];
+        $subcatName = $row['subcategory'];
+        $created = $row['created_date'];
+
+        // Check if already used in newsletter_master
+        $used = 0;
+        $check = $conn->query("SELECT id FROM newsletter_master 
+                               WHERE category_id=$cat_id AND subcategory='".$conn->real_escape_string($subcatName)."' 
+                               LIMIT 1");
+        if ($check && $check->num_rows > 0) {
+            $used = 1;
+        }
+
+        $subcats[] = [
+            'name' => $subcatName,
+            'is_used' => $used,
+            'created_date' => $created
+        ];
     }
-    $stmt->close();
 }
 
 header('Content-Type: application/json');
-echo json_encode($subcats, JSON_UNESCAPED_UNICODE);
+echo json_encode($subcats);

@@ -39,7 +39,7 @@ $result = $conn->query($sql);
                     <th>Title</th>
                     <th>Category</th>
                     <th>Subcategory</th>
-                    <th>Component</th>
+                    <!-- <th>Component</th> -->
                     <th>Image</th>
                     <th>Status</th>
                     <th width="150">Actions</th>
@@ -55,7 +55,7 @@ $result = $conn->query($sql);
                             <td><?= htmlspecialchars($row['title']); ?></td>
                             <td><?= htmlspecialchars($row['category_name']); ?></td>
                             <td><?= htmlspecialchars($row['subcategory']); ?></td>
-                            <td><?= htmlspecialchars($row['component_title']); ?></td>
+                            <!-- <td>/<?= htmlspecialchars($row['component_title']); ?></td> -->
                             <td>
                                 <?php if ($row['main_media']) { ?>
                                     <img src="../uploads/<?= $row['main_media']; ?>" width="80" class="rounded shadow-sm">
@@ -71,7 +71,7 @@ $result = $conn->query($sql);
                                 <?php } ?>
                             </td>
                             <td>
-                                <a href="post_edit.php?id=<?= $row['id']; ?>" class="btn btn-sm btn-warning">✏️ Edit</a>
+                                <a href="post_edit.php?id=<?= $row['id']; ?>" class="btn btn-sm btn-warning">✏Edit</a>
                                 <a href="post_delete.php?id=<?= $row['id']; ?>"
                                     onclick="return confirm('Are you sure to delete this post?');"
                                     class="btn btn-sm btn-danger">🗑 Delete</a>

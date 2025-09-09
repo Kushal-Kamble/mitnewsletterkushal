@@ -64,7 +64,7 @@ if (!empty($nl['video'])) {
 // CTA (Read More button for post link)
 $cta  = $post_url 
     ? "<div style='text-align:center;margin:16px 0'>
-            <a href='".htmlspecialchars($post_url)."' style='background:#007bff;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;display:inline-block'>
+            <a href='".htmlspecialchars($post_url)."' style='background:#fd5402;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;display:inline-block'>
             Read more</a>
        </div>" 
     : "";

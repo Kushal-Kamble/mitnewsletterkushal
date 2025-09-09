@@ -73,6 +73,23 @@ $post = mysqli_fetch_assoc($result);
     </div>
   <?php } ?>
 
+  <div class="post-header mb-4 shadow-sm">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                <div>
+                    <span class="badge bg-warning text-dark me-2">
+                        <i class="bi bi-folder2-open"></i> 
+                        <?= htmlspecialchars($post['category_name'] ?? 'Uncategorized') ?>
+                    </span>
+                    <span class="badge bg-info text-dark">
+                        <i class="bi bi-person-circle"></i>
+                        <?= htmlspecialchars($post['author_name'] ?? 'Admin') ?>
+                    </span>
+                </div>
+                <small><i class="bi bi-calendar3"></i> <?= htmlspecialchars($post['post_date']) ?></small>
+            </div>
+            <h1><?= htmlspecialchars($post['title']) ?></h1>
+        </div>
+
   
   <div class="post-meta">
     📅 <?= date("F d, Y", strtotime($post['created_at'] ?? "now")); ?> 
