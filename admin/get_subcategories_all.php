@@ -1,63 +1,54 @@
 <?php
 // admin/get_subcategories_all.php
 require_once "../config.php";
-header('Content-Type: application/json; charset=utf-8');
 
-// posts.category_id → categories.name mapping
-// Ye tumhare categories table ke "id" aur "name" ke hisaab se match hoga
-$categories = [
-    "this_week"   => ["label" => "This Week’s Insights", "id" => 1],
-    "quick_bytes" => ["label" => "Quick Bytes",          "id" => 2],
-    "ai_tip"      => ["label" => "AI Tip of the Week",   "id" => 3],
-    "toolbox"     => ["label" => "Toolbox",              "id" => 4],
-    "market_news" => ["label" => "Market News",          "id" => 5],
-    "wellness"    => ["label" => "Wellnessbyte",         "id" => 6],
-    "quote"       => ["label" => "Quote of the Day",     "id" => 7]
-];
+$cat_id = intval($_GET['cat_id'] ?? 0);
+$subcats = [];
 
-$data = [];
-
-foreach ($categories as $key => $meta) {
-    $cat_id = (int)$meta['id'];
-    $subcats = [];
-
-    // Distinct subcategories from posts table
-    $sql = "SELECT subcategory, DATE(created_at) AS created_date
+if ($cat_id > 0) {
+    // distinct subcategories from posts
+    $sql = "SELECT DISTINCT subcategory, DATE(created_at) as created_date
             FROM posts
-            WHERE category_id = $cat_id 
-              AND subcategory <> ''
-            GROUP BY subcategory
+            WHERE category_id = ? AND subcategory<>'' 
             ORDER BY subcategory ASC";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("i", $cat_id);
+    $stmt->execute();
+    $res = $stmt->get_result();
 
-    $res = $conn->query($sql);
-    if ($res) {
-        while ($row = $res->fetch_assoc()) {
-            $subcatName = $row['subcategory'];
-            $created    = $row['created_date'];
+    while ($row = $res->fetch_assoc()) {
+        $subcatName = $row['subcategory'];
+        $created = $row['created_date'];
+        $used = 0;
 
-            // Check if this subcategory already used in newsletter_master
-            $used = 0;
-            $check_sql = "
-                SELECT id 
-                FROM newsletter_master 
-                WHERE category_id = $cat_id 
-                  AND subcategory = '".$conn->real_escape_string($subcatName)."' 
-                LIMIT 1";
-            $check = $conn->query($check_sql);
-
-            if ($check && $check->num_rows > 0) {
+        // check in single-newsletter table (exact match)
+        $escSub = $conn->real_escape_string($subcatName);
+        $q1 = $conn->query("SELECT id FROM newsletter_master 
+                            WHERE category_id={$cat_id} AND subcategory='{$escSub}' LIMIT 1");
+        if ($q1 && $q1->num_rows > 0) {
+            $used = 1;
+        } else {
+            // check in multi-newsletter JSON (simple LIKE check)
+            // we look for both category_id and subcategory inside multi_content JSON text
+            $likeCat = '"category_id":' . $cat_id;
+            $likeSub = '"subcategory":"' . $conn->real_escape_string($subcatName) . '"';
+            $q2 = $conn->query("SELECT id FROM newsletter_master_all 
+                                WHERE multi_content LIKE '%{$likeCat}%' 
+                                  AND multi_content LIKE '%{$likeSub}%' 
+                                LIMIT 1");
+            if ($q2 && $q2->num_rows > 0) {
                 $used = 1;
             }
-
-            $subcats[] = [
-                "name"         => $subcatName,
-                "is_used"      => $used,
-                "created_date" => $created
-            ];
         }
-    }
 
-    $data[$key] = $subcats;
+        $subcats[] = [
+            'name' => $subcatName,
+            'is_used' => $used,
+            'created_date' => $created
+        ];
+    }
 }
 
-echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+header('Content-Type: application/json');
+echo json_encode($subcats);
+exit;
